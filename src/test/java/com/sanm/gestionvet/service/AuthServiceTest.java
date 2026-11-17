@@ -51,8 +51,12 @@ class AuthServiceTest {
     void loginCorrectoEntregaToken() {
         String email = faker.internet().emailAddress();
         String clave = faker.internet().password();
+        // Se crea ANTES del when: crearCredencial usa el spy passwordEncoder
+        // y Mockito no permite usar otro spy en medio de un when(...)
+        Credencial credencial = crearCredencial(email, clave);
+
         when(credencialRepository.findByEmail(email))
-                .thenReturn(Optional.of(crearCredencial(email, clave)));
+                .thenReturn(Optional.of(credencial));
 
         LoginResponse respuesta = authService.login(new LoginRequest(email, clave));
 
@@ -65,8 +69,10 @@ class AuthServiceTest {
     @Test
     void loginConClaveIncorrectaFalla() {
         String email = faker.internet().emailAddress();
+        Credencial credencial = crearCredencial(email, "clave-correcta");
+
         when(credencialRepository.findByEmail(email))
-                .thenReturn(Optional.of(crearCredencial(email, "clave-correcta")));
+                .thenReturn(Optional.of(credencial));
 
         assertThrows(ResponseStatusException.class,
                 () -> authService.login(new LoginRequest(email, "clave-incorrecta")));
